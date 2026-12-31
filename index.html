@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sintetizador Aditivo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/addons/p5.sound.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #141416;
+      color: #e6e6eb;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: #1e1e24;
+      border: 1px solid #2d2d36;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    /* Cabecera */
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .notas-activas {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub-estado {
+      font-size: 12px;
+      color: #8e8e9e;
+      margin-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Lienzo de visualización */
+    #canvas-container {
+      width: 100%;
+      height: 36vh;
+      min-height: 220px;
+      max-height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2d2d36;
+      background: #19191f;
+    }
+    #canvas-container canvas { display: block; }
+
+    /* Botones */
+    button, .file-label {
+      background: #2f2f3b;
+      color: #fff;
+      border: 1px solid #444454;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active, .file-label:active { background: #454558; }
+    button.activo { background: #d9434e; border-color: #d9434e; }
+
+    /* Reproductor MIDI */
+    .player-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .player-row input[type="file"] {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      color: #b5b5c3;
+    }
+
+    /* Sliders táctiles */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #8e8e9e;
+      margin: 0 0 10px 0;
+      text-transform: uppercase;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 46px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label { font-size: 13px; color: #d5d5df; }
+    .slider-val { font-size: 12px; color: #9a9aac; text-align: right; font-variant-numeric: tabular-nums; }
+
+    input[type="range"] {
+      width: 100%;
+      height: 28px; /* Área táctil cómoda para el dedo */
+      accent-color: #6c8cff;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    /* Para el teclado
+    /* Añadir dentro de <style> en index.html */
+    .kb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    }
+
+    .octava-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    }
+
+    .octava-label {
+    font-size: 12px;
+    color: #b5b5c3;
+    min-width: 44px;
+    text-align: center;
+    }
+
+    .btn-oct {
+    padding: 5px 10px;
+    font-size: 12px;
+    }
+
+    .piano-keys {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 135px;
+    touch-action: none;     /* Evita scroll y zoom al tocar acordes */
+    user-select: none;
+    -webkit-user-select: none;
+    }
+
+    .tecla.blanca {
+    flex: 1;
+    background: #e9e9ef;
+    border: 1px solid #2b2b34;
+    border-radius: 0 0 8px 8px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+    color: #555566;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    }
+
+    .tecla.blanca.activa {
+    background: #8aa4ff;
+    color: #141416;
+    }
+
+    .tecla.negra {
+    position: absolute;
+    top: 0;
+    width: 8.5%;
+    height: 58%;
+    transform: translateX(-50%);
+    background: #1a1a22;
+    border: 1px solid #0d0d12;
+    border-radius: 0 0 6px 6px;
+    z-index: 2;
+    cursor: pointer;
+    }
+
+    .tecla.negra.activa {
+    background: #5574eb;
+    }
+
+    /* En pantallas más anchas (tablets/escritorio), Armónicos y ADSR van en 2 columnas */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 500px) {
+      .controls-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <section id="header-panel" class="card"></section>
+    <section id="canvas-container"></section>
+    <section id="keyboard-panel" class="card"></section>
+    <section id="player-panel" class="card"></section>
+    <section id="controls-panel" class="controls-grid"></section>
+  </main>
+
+  <script type="module" src="sketch.js"></script>
+</body>
+</html>
