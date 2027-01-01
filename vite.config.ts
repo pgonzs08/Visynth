@@ -19,7 +19,7 @@ function p5SinPeticiones(): Plugin {
   };
 }
 
-// Rutas relativas: el build funciona también dentro de un subdirectorio (p. ej. GitHub Pages)
+// Rutas relativas: el build funciona también dentro de un subdirectorio
 export default defineConfig({
   base: './',
   plugins: [svelte(), p5SinPeticiones()],
