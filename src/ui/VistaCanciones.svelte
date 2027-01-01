@@ -1,0 +1,53 @@
+<script lang="ts">
+  import { app, formatearTiempo } from '../estado.svelte';
+  import { EJEMPLOS } from '../midi/ejemplos';
+  import type { Cancion } from '../midi/parser';
+  import AbrirMidi from './AbrirMidi.svelte';
+  import Avisos from './Avisos.svelte';
+  import Icono from './Icono.svelte';
+
+  function alternar(nombre: string, cancion: Cancion) {
+    if (app.cancion?.nombre !== nombre) app.cargar(nombre, cancion);
+    app.alternarReproduccion();
+  }
+</script>
+
+{#snippet lista(titulo: string, canciones: { nombre: string; cancion: Cancion }[])}
+  <section>
+    <h2 class="tenue">{titulo}</h2>
+    <ul>
+      {#each canciones as { nombre, cancion } (nombre)}
+        {@const cargada = app.cancion?.nombre === nombre}
+        {@const suena = cargada && app.reproduciendo}
+        <li>
+          {#if cargada}<i></i>{/if}
+          <div>
+            <p class="recortado">{nombre}</p>
+            <p class={['mono', { tenue: !cargada, cargada }]}>{formatearTiempo(cancion.duracion)}{cargada ? (suena ? ' · Sonando' : ' · Cargada') : ''}</p>
+          </div>
+          <button class={['btn icono-solo', { principal: cargada }]} type="button" aria-label="{suena ? 'Pausar' : 'Reproducir'} {nombre}" onclick={() => alternar(nombre, cancion)}>
+            <Icono nombre={suena ? 'pausa' : 'reproducir'} tam={20} />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/snippet}
+
+<header><h1>Canciones</h1><AbrirMidi texto="Abrir archivo MIDI" principal /></header>
+<div class="contenido">
+  {#if app.error}<Avisos />{/if}
+  {@render lista('Canciones de ejemplo', EJEMPLOS)}
+  {#if app.recientes.length}{@render lista('Recientes', app.recientes)}{/if}
+</div>
+
+<style>
+  header { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+  .contenido { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 12px; overflow-y: auto; }
+  ul { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--linea); border-radius: 6px; background: var(--superficie); }
+  li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+  li + li { border-top: 1px solid var(--linea); }
+  li div { flex: 1; min-width: 0; }
+  i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--acento); }
+  .cargada { color: var(--acento); }
+</style>
