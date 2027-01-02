@@ -1,5 +1,5 @@
 import { escalaDe, vidaHuella, type Escena, type Marco } from '../escena';
-import { Estela } from '../estela';
+import { dibujarEstelas, Estela } from '../estela';
 import { apagar, elegirColor } from '../paletas';
 
 const VELOCIDAD_GIRO = 0.6;
@@ -70,8 +70,8 @@ export class OrbitaArmonica implements Escena {
     for (const [clave, estela] of this.estelas) {
       estela.envejecer(t);
       if (estela.vacia) this.estelas.delete(clave);
-      else estela.dibujar(ctx, t, { fuerza: 0.8 });
     }
+    dibujarEstelas(ctx, t, [...this.estelas.values()].map((estela) => ({ estela, fuerza: 0.8 })));
 
     ctx.lineCap = 'round';
     for (const cadena of brazos) {

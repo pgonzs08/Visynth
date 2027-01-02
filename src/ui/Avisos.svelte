@@ -6,7 +6,7 @@
   const aviso = $derived.by((): { tono: string; icono: NombreIcono; texto: string; cerrar: () => void } | null => {
     if (app.error) return { tono: 'error', icono: 'error', texto: app.error, cerrar: () => { app.error = ''; } };
     if (app.avisoInicio) {
-      return { tono: 'inicio', icono: 'tocar', texto: 'Toca una tecla o reproduce la canción de ejemplo', cerrar: () => { app.avisoInicio = false; } };
+      return { tono: 'inicio', icono: 'tocar', texto: 'Toca una tecla o reproduce el concierto de ejemplo', cerrar: () => { app.avisoInicio = false; } };
     }
     if (app.avisoMidi) {
       return {

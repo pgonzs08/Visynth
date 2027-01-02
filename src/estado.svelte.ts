@@ -1,7 +1,7 @@
 import { MotorWebAudio, type EstadoVoz, type Fuente } from './audio/motor';
 import { guardar, guardarReciente, leer, leerRecientes, type Reciente } from './core/almacen';
 import { patchAleatorio, PRESETS, type Patch, type Preset } from './core/patch';
-import { EJEMPLOS } from './midi/ejemplos';
+import { EJEMPLOS, leerEjemplo, type Ejemplo } from './midi/ejemplos';
 import { conectarMidi, midiPermitido, type EstadoMIDI } from './midi/entrada';
 import { parsearMIDI, type Cancion } from './midi/parser';
 import { Planificador } from './midi/planificador';
@@ -65,6 +65,8 @@ class Visynth {
 
   private readonly motor: MotorWebAudio;
   private readonly planificador: Planificador;
+  /** Cambia con cada canción elegida: una descarga lenta no pisa una elección posterior */
+  private eleccion = 0;
 
   constructor() {
     this.restaurar();
@@ -82,7 +84,7 @@ class Visynth {
       (reproduciendo) => { this.reproduciendo = reproduciendo; }
     );
     this.planificador.repetir = this.repetir;
-    this.cargar(EJEMPLOS[0].nombre, EJEMPLOS[0].cancion);
+    void this.abrirEjemplo(EJEMPLOS[0]);
 
     const temporizador = new Worker(new URL('./midi/temporizador.worker.ts', import.meta.url), {
       type: 'module'
@@ -234,11 +236,27 @@ class Visynth {
   // --- Canción ---
 
   cargar(nombre: string, cancion: Cancion): void {
+    this.eleccion++;
     this.planificador.cargar(cancion);
     this.cancion = { ...cancion, nombre };
     this.bpm = cancion.bpm;
     this.posicion = 0;
     this.error = '';
+  }
+
+  /** Devuelve si la canción ha quedado cargada */
+  async abrirEjemplo(ejemplo: Ejemplo): Promise<boolean> {
+    const eleccion = ++this.eleccion;
+    try {
+      const cancion = await leerEjemplo(ejemplo);
+      if (eleccion !== this.eleccion) return false;
+      this.cargar(ejemplo.nombre, cancion);
+      return true;
+    } catch (err) {
+      console.error(err);
+      if (eleccion === this.eleccion) this.error = 'No se pudo descargar la canción. Comprueba la conexión';
+      return false;
+    }
   }
 
   async abrirArchivo(archivo: File): Promise<void> {

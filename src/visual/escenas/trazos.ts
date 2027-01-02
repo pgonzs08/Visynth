@@ -1,5 +1,5 @@
 import { escalaDe, vidaHuella, type Escena, type Marco, type VozVisual } from '../escena';
-import { Estela } from '../estela';
+import { dibujarEstelas, Estela } from '../estela';
 import { apagar, elegirColor } from '../paletas';
 
 interface Trazo {
@@ -35,12 +35,10 @@ export class TrazosOrganicos implements Escena {
     // El centro se calcula al dibujar: si cambia el tamaño del lienzo, los trazos lo siguen
     ctx.save();
     ctx.translate(m.ancho / 2, m.alto / 2);
-    for (const { estela, semilla } of todos) {
-      if (semilla < 0.6) estela.dibujar(ctx, t, { escala: 3.4, fuerza: 0.28 });
-    }
-    for (const { estela, forma } of todos) {
-      estela.dibujar(ctx, t, { escala: forma > 0.6 ? 0.55 : 1, guiones: forma > 0.6 });
-    }
+    dibujarEstelas(ctx, t, [
+      ...todos.filter(({ semilla }) => semilla < 0.6).map(({ estela }) => ({ estela, escala: 3.4, fuerza: 0.28 })),
+      ...todos.map(({ estela, forma }) => ({ estela, escala: forma > 0.6 ? 0.55 : 1, guiones: forma > 0.6 }))
+    ]);
     for (const { estela, color, radio, viva } of todos) {
       const c = estela.cabeza;
       if (!c) continue;
