@@ -24,6 +24,11 @@ Visynth is a static site. On any hosting platform:
 The build uses relative paths, so it also works from a subdirectory. Serve it over HTTPS:
 browsers require it for MIDI keyboards.
 
+## Example music
+
+`src/midi/canciones/` holds the three movements of Rachmaninoff's Piano Concerto No. 2 in C minor, Op. 18.
+MIDI sequences by B. M. Cortes (I, II) and Dario Galimberti (III, © 2003).
+
 ## Resources
 
 - [p5.js 2.0](https://beta.p5js.org/)

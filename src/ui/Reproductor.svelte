@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app, formatearTiempo } from '../estado.svelte';
-  import { EJEMPLOS } from '../midi/ejemplos';
+  import { EJEMPLOS, TITULO_EJEMPLOS } from '../midi/ejemplos';
   import AbrirMidi from './AbrirMidi.svelte';
   import Campo from './Campo.svelte';
   import Icono from './Icono.svelte';
@@ -11,10 +11,11 @@
   function elegir(valor: string) {
     const ejemplo = EJEMPLOS.find((e) => `e:${e.id}` === valor);
     const reciente = app.recientes.find((r) => `r:${r.nombre}` === valor);
-    if (ejemplo) app.cargar(ejemplo.nombre, ejemplo.cancion);
+    if (ejemplo) void app.abrirEjemplo(ejemplo);
     else if (reciente) app.cargar(reciente.nombre, reciente.cancion);
   }
   const elegida = $derived.by(() => {
+    if (!app.cancion) return ''; // el primer ejemplo aún se descarga
     const ejemplo = EJEMPLOS.find((e) => e.nombre === app.cancion?.nombre);
     return ejemplo ? `e:${ejemplo.id}` : `r:${app.cancion?.nombre}`;
   });
@@ -23,7 +24,7 @@
 <div class="reproductor">
   <AbrirMidi texto="Abrir MIDI" />
   <select aria-label="Canción" value={elegida} onchange={(e) => elegir(e.currentTarget.value)}>
-    <optgroup label="Canciones de ejemplo">
+    <optgroup label={TITULO_EJEMPLOS}>
       {#each EJEMPLOS as e (e.id)}<option value="e:{e.id}">{e.nombre}</option>{/each}
     </optgroup>
     {#if app.recientes.length}

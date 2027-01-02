@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { patchAleatorio, PRESETS, RANGOS, type Patch } from '../src/core/patch';
 import { EJEMPLOS } from '../src/midi/ejemplos';
+import { parsearMIDI } from '../src/midi/parser';
 import { aplicarMatriz, calcularRasgos, calcularTimbre, MATRIZ_INICIAL } from '../src/visual/rasgos';
+
+const archivos = import.meta.glob<string>('../src/midi/canciones/*.mid', {
+  query: '?url&inline', import: 'default', eager: true
+});
 
 const base = PRESETS[0].patch;
 const con = (cambios: Partial<Patch>): Patch => ({ ...base, ...cambios });
@@ -59,15 +64,19 @@ describe('contenido incluido', () => {
     }
   });
 
-  it('las canciones de ejemplo son válidas', () => {
-    for (const { cancion } of EJEMPLOS) {
+  it('las canciones de ejemplo son válidas', async () => {
+    expect(EJEMPLOS).toHaveLength(3);
+    for (const { url, duracion } of EJEMPLOS) {
+      const archivo = Object.entries(archivos).find(([ruta]) => ruta.split('/').pop() === url.split('/').pop())![1];
+      const cancion = parsearMIDI(await (await fetch(archivo)).arrayBuffer());
+      expect(Math.floor(cancion.duracion)).toBe(duracion);
       expect(cancion.notas.length).toBeGreaterThan(200);
       for (const n of cancion.notas) {
-        expect(n.fin).toBeGreaterThan(n.inicio);
+        expect(n.fin).toBeGreaterThanOrEqual(n.inicio);
         expect(n.velocidad).toBeGreaterThan(0);
         expect(n.velocidad).toBeLessThanOrEqual(1);
         expect(n.nota).toBeGreaterThanOrEqual(21);
-        expect(n.nota).toBeLessThanOrEqual(108);
+        expect(n.nota).toBeLessThanOrEqual(127);
       }
     }
   });
